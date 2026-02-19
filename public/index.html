@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chato — Chat with Strangers</title>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    /* AMOLED / Pure Black Theme */
+    :root{
+      --bg1: #000000;
+      --bg2: #000000;
+      --nav: rgba(255,255,255,0.04);
+      --card: rgba(255,255,255,0.06);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.78);
+      --border: rgba(255,255,255,0.10);
+      --shadow: rgba(0,0,0,0.60);
+      --dropdown: rgba(0, 0, 0, 0.95);
+      --accent: #22c55e;
+      --accentHover: #16a34a;
+      --btnText: #0a0a0a;
+    }
+
+    /* Keep light mode but still black (optional) */
+    body.light{
+      --bg1: #000000;
+      --bg2: #000000;
+      --nav: rgba(255,255,255,0.05);
+      --card: rgba(255,255,255,0.07);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.80);
+      --border: rgba(255,255,255,0.12);
+      --shadow: rgba(0,0,0,0.65);
+      --dropdown: rgba(0, 0, 0, 0.95);
+      --btnText: #0a0a0a;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text);
+    }
+
+    /* Navbar */
+    nav {
+      width: 100%;
+      padding: 15px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--nav);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; }
+
+    .nav-links { display: flex; gap: 25px; align-items: center; }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      opacity: 0.9;
+      transition: 0.25s;
+    }
+    .nav-links a:hover { opacity: 1; text-decoration: underline; }
+
+    /* Profile */
+    .profile-wrap { position: relative; }
+
+    .profile-btn {
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--btnText);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: 0.25s;
+    }
+    .profile-btn:hover { background: var(--accentHover); transform: translateY(-1px); }
+
+    .profile-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+    .profile-name { font-size: 0.92rem; }
+    .profile-label { font-size: 0.75rem; opacity: 0.85; font-weight: 700; }
+    .caret { font-size: 0.75rem; opacity: 0.9; margin-left: 2px; }
+
+    /* Avatar (image + fallback letter) */
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .avatar span {
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      display: block;
+      color: var(--text);
+    }
+
+    /* Online dot */
+    .online-dot{
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      right: 1px;
+      bottom: 1px;
+      border: 2px solid rgba(0,0,0,0.95);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.06);
+    }
+
+    /* Dropdown */
+    .dropdown {
+      position: absolute;
+      right: 0;
+      top: 54px;
+      min-width: 240px;
+      background: var(--dropdown);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px var(--shadow);
+
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+      pointer-events: none;
+      transition: 180ms ease;
+      transform-origin: top right;
+    }
+    .dropdown.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .dropdown-header {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dropdown-header .avatar { width: 38px; height: 38px; }
+
+    .user-info { display: flex; flex-direction: column; line-height: 1.15; }
+    .user-info strong { font-size: 0.98rem; }
+    .user-info span { font-size: 0.82rem; opacity: 0.75; color: var(--muted); }
+
+    .dropdown a, .dropdown button {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.95rem;
+      text-decoration: none;
+      display: block;
+      transition: 0.2s;
+    }
+
+    .dropdown a:hover, .dropdown button:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .divider { height: 1px; background: var(--border); }
+
+    /* Main Layout */
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 26px 18px 60px;
+      display: grid;
+      gap: 18px;
+    }
+
+    /* Hero Card */
+    .hero {
+      text-align: center;
+      background: var(--card);
+      padding: 44px 26px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    h1 { margin-bottom: 12px; font-size: 2.3rem; }
+    .lead { margin: 0 auto 26px; max-width: 760px; opacity: 0.95; color: var(--muted); line-height: 1.65; font-weight: 650; }
+
+    .cta-row{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top: 10px; }
+
+    .start-btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--btnText);
+      font-weight: 900;
+      transition: 0.25s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .start-btn:hover { background: var(--accentHover); transform: translateY(-2px); }
+
+    .ghost-btn{
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-weight: 900;
+      text-decoration: none;
+      transition: 0.25s;
+    }
+    .ghost-btn:hover{ background: rgba(255,255,255,0.10); transform: translateY(-2px); }
+
+    /* Sections */
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px){
+      nav{ padding: 14px 16px; }
+      .grid{ grid-template-columns: 1fr; }
+      .profile-text{ display:none; }
+    }
+
+    .panel{
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px var(--shadow);
+      overflow:hidden;
+    }
+
+    .panel-head{
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panel-head h2{ font-size: 1.05rem; }
+
+    .panel-body{
+      padding: 16px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-weight: 650;
+      display:grid;
+      gap: 12px;
+    }
+
+    .feature{
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+    }
+    .feature strong{ color: var(--text); }
+
+    .footer{
+      text-align:center;
+      color: rgba(255,255,255,0.65);
+      padding-top: 10px;
+      font-weight: 650;
+    }
+
+    /* Modal (Settings) */
+    .modal-overlay{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.70);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 2000;
+    }
+    .modal-overlay.show{ display: flex; }
+
+    .modal{
+      width: 100%;
+      max-width: 520px;
+      background: rgba(0,0,0,0.96);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.80);
+      overflow: hidden;
+      transform: translateY(8px);
+      animation: pop 160ms ease forwards;
+    }
+    @keyframes pop{
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-head{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .modal-head h2{ font-size: 1.05rem; }
+    .close-btn{
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 10px;
+      transition: 0.2s;
+    }
+    .close-btn:hover{ background: rgba(255,255,255,0.06); }
+
+    .modal-body{ padding: 16px; display: grid; gap: 16px; }
+
+    .setting-card{
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .setting-title{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .setting-title strong{ font-size: 0.98rem; }
+    .setting-title span{ font-size: 0.85rem; color: var(--muted); }
+
+    /* Toggle switch */
+    .switch{
+      position: relative;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input{ display:none; }
+    .slider{
+      position:absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider:before{
+      content:"";
+      position:absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider{
+      background: rgba(34,197,94,0.35);
+    }
+    .switch input:checked + .slider:before{
+      left: 25px;
+    }
+
+    /* Upload */
+    .upload-row{
+      display:flex;
+      gap: 14px;
+      align-items:center;
+      flex-wrap: wrap;
+    }
+    .big-avatar{
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow:hidden;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      display:grid;
+      place-items:center;
+      position: relative;
+    }
+    .big-avatar img{ width:100%; height:100%; object-fit: cover; display:none; }
+    .big-avatar span{ font-weight: 900; font-size: 1.2rem; color: var(--text); }
+    .big-avatar .online-dot{ width: 12px; height: 12px; border-width: 2px; }
+
+    .upload-actions{
+      display:grid;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .btn{
+      border: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      transition: 0.2s;
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .btn:hover{ background: rgba(255,255,255,0.11); }
+    .btn.primary{
+      background: var(--accent);
+      color: var(--btnText);
+      border: none;
+    }
+    .btn.primary:hover{ background: var(--accentHover); }
+    .btn.danger{
+      background: rgba(239,68,68,0.18);
+      border: 1px solid rgba(239,68,68,0.35);
+    }
+    .btn.danger:hover{ background: rgba(239,68,68,0.25); }
+
+    input[type="file"]{ display:none; }
+
+    /* ========= INSERTED SIDE IMAGES (LEFT/RIGHT) ========= */
+    .split{
+      display:grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      align-items: center;
+    }
+    .split.reverse{
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+    .media-card{
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      box-shadow: 0 10px 30px var(--shadow);
+      position: relative;
+      min-height: 260px;
+    }
+    .media-card img{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display:block;
+      filter: contrast(1.05);
+    }
+    .media-overlay{
+      position:absolute;
+      inset:auto 0 0 0;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 70%, rgba(0,0,0,0.90) 100%);
+      color: var(--text);
+    }
+    .media-overlay strong{
+      display:block;
+      font-size: 1rem;
+    }
+    .media-overlay span{
+      display:block;
+      margin-top: 2px;
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.75);
+      font-weight: 650;
+    }
+    @media (max-width: 900px){
+      .split, .split.reverse{ grid-template-columns: 1fr; }
+    }
+    /* =================================================== */
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="logo">Chato</div>
+
+    <div class="nav-links">
+      <a href="about.html">About Us</a>
+      <a href="help.html">Help</a>
+
+      <div class="profile-wrap" id="profileWrap">
+        <button class="profile-btn" id="profileBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+          <div class="avatar" id="navAvatar">
+            <img id="navAvatarImg" alt="Profile photo" />
+            <span id="navAvatarLetter">D</span>
+            <div class="online-dot" title="Online"></div>
+          </div>
+
+          <div class="profile-text">
+            <span class="profile-name" id="navName">Derrick</span>
+            <span class="profile-label">Profile</span>
+          </div>
+
+          <span class="caret">▼</span>
+        </button>
+
+        <div class="dropdown" id="profileDropdown" role="menu">
+          <div class="dropdown-header">
+            <div class="avatar">
+              <img id="dropAvatarImg" alt="Profile photo" />
+              <span id="dropAvatarLetter">D</span>
+              <div class="online-dot" title="Online"></div>
+            </div>
+
+            <div class="user-info">
+              <strong id="dropName">Derrick</strong>
+              <span>Online</span>
+            </div>
+          </div>
+
+          <a href="profile.html" role="menuitem">My Profile</a>
+          <button type="button" id="settingsBtn" role="menuitem">Settings</button>
+          <div class="divider"></div>
+          <button type="button" id="logoutBtn" role="menuitem">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page">
+    <!-- HERO -->
+    <section class="hero">
+      <h1>Welcome to Chato</h1>
+      <p class="lead">
+        Chato is a fast, simple place to meet new people and have real conversations.
+        Whether you’re here to make friends, practice a language, share ideas, or just vibe,
+        Chato keeps it quick, clean, and respectful. One click gets you into a conversation,
+        and you can skip anytime. No complicated setup — just talk.
+      </p>
+
+      <div class="cta-row">
+        <a class="start-btn" href="video.html">Start Video Chat</a>
+        <a class="ghost-btn" href="about.html">Learn more</a>
+        <a class="ghost-btn" href="help.html">Safety & Help</a>
+      </div>
+    </section>
+
+    <!-- ========= INSERTED SIDE IMAGE SECTIONS ========= -->
+    <section class="split">
+      <div class="media-card">
+        <img
+          src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1400&q=80"
+          alt="People communicating"
+        />
+        <div class="media-overlay">
+          <strong>Talk to real people</strong>
+          <span>Quick matches, real conversations, no stress.</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Meet. Talk. Move on.</h2><span class="tiny">Left/Right layout</span></div>
+        <div class="panel-body">
+          <p>
+            Chato is made for people who want simple conversations without complicated steps. You can jump in,
+            say hi, share ideas, laugh a bit, and keep it moving. If the vibe isn’t right, you can skip instantly.
+          </p>
+          <div class="feature"><strong>Fast start:</strong> one click and you’re in.</div>
+          <div class="feature"><strong>Privacy first:</strong> don’t share personal details.</div>
+          <div class="feature"><strong>Control:</strong> mute, camera off, next, end.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="split reverse">
+      <div class="panel">
+        <div class="panel-head"><h2>Better vibes, better chats</h2><span class="tiny">Reverse layout</span></div>
+        <div class="panel-body">
+          <p>
+            The best chats happen when people feel safe. Keep it respectful, keep it simple, and leave when needed.
+            Chato’s design makes it easy to stay in control without drama.
+          </p>
+          <p>
+            Later you can add interest tags like <b>football</b>, <b>music</b>, <b>coding</b>, or <b>languages</b> so users
+            match with people they actually relate to.
+          </p>
+          <div class="feature"><strong>Community rules:</strong> no hate, no scams, no harassment.</div>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <img
+          src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=80"
+          alt="Friends chatting"
+        />
+        <div class="media-overlay">
+          <strong>Strangers → friends</strong>
+          <span>Conversations can start anywhere.</span>
+        </div>
+      </div>
+    </section>
+    <!-- =============================================== -->
+
+    <!-- LONG CONTENT -->
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Why Chato?</h2><span class="tiny">Built for quick conversations</span></div>
+        <div class="panel-body">
+          <div class="feature"><strong>Instant matching:</strong> no long forms. You get connected fast.</div>
+          <div class="feature"><strong>Control:</strong> you can mute, turn off camera, skip, or end at any time.</div>
+          <div class="feature"><strong>Clean design:</strong> pure black background for a modern, premium look.</div>
+          <p>
+            We designed Chato to feel like a real product — not a random page. The interface is simple,
+            the actions are clear, and the experience stays smooth on both desktop and mobile.
+          </p>
+          <p>
+            In the future, you can add more features like interest tags (music, football, coding),
+            language matching (English/Kinyarwanda/French), and even community rooms.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Safety First</h2><span class="tiny">Talk smart online</span></div>
+        <div class="panel-body">
+          <div class="feature"><strong>Don’t share:</strong> passwords, OTP codes, bank details, or exact address.</div>
+          <div class="feature"><strong>Leave fast:</strong> if someone is rude, suspicious, or inappropriate.</div>
+          <div class="feature"><strong>Report/block:</strong> we recommend adding real server-side reporting.</div>
+          <p>
+            Chato encourages respectful conversations. If you ever feel uncomfortable,
+            leave immediately. Your safety matters more than “being polite”.
+          </p>
+          <p>
+            A strong platform is built with good community rules, fast moderation tools,
+            and a design that makes it easy to exit bad situations.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>How it works</h2><span class="tiny">Simple flow</span></div>
+      <div class="panel-body">
+        <p>
+          1) You click <b>Start Video Chat</b>. Your browser asks permission for camera/microphone.
+          2) After you allow, you get matched with another online user.
+          3) You can mute, disable camera, skip to the next person, or end the chat anytime.
+        </p>
+        <p>
+          Behind the scenes, Chato uses modern web technology (WebRTC) to connect video/audio.
+          A small server helps users find each other and exchange connection details.
+        </p>
+        <p>
+          If you later host this online, you’ll want HTTPS and a TURN server so connections
+          work even on strict networks (some school Wi-Fi blocks direct connections).
+        </p>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-head"><h2>What you can add next</h2><span class="tiny">Upgrade ideas</span></div>
+        <div class="panel-body">
+          <div class="feature"><strong>Interest matching:</strong> choose topics before connecting.</div>
+          <div class="feature"><strong>Chat history:</strong> store basic logs (without sensitive info).</div>
+          <div class="feature"><strong>Real accounts:</strong> use Firebase/Supabase authentication.</div>
+          <div class="feature"><strong>Moderation:</strong> real report queue + bans on the server.</div>
+          <p>
+            Once the base is stable, you can grow the platform into a full product. The best part:
+            your UI already looks clean and consistent across pages.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Community vibe</h2><span class="tiny">Respect is the rule</span></div>
+        <div class="panel-body">
+          <p>
+            The goal is simple: meet people, learn something, and leave the chat better than you found it.
+            Some users will be funny, some will be chill, some will be serious. That’s normal.
+          </p>
+          <p>
+            If you want to build a strong community, keep rules clear:
+            no harassment, no hate, no threats, no explicit content, no scams.
+          </p>
+          <p>
+            When the platform is respectful, the conversations become better for everyone.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">© 2026 Chato. All rights reserved.</div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="close-btn" id="closeSettings" aria-label="Close settings">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-card">
+          <div class="setting-title">
+            <div>
+              <strong>Theme</strong><br />
+              <span>Toggle mode (still black style)</span>
+            </div>
+            <label class="switch" title="Toggle theme">
+              <input type="checkbox" id="themeToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-title">
+            <div>
+              <strong>Profile photo</strong><br />
+              <span>Upload a picture (saved in browser)</span>
+            </div>
+          </div>
+
+          <div class="upload-row">
+            <div class="big-avatar" id="bigAvatarPreview">
+              <img id="bigAvatarImg" alt="Profile photo preview" />
+              <span id="bigAvatarLetter">D</span>
+              <div class="online-dot" title="Online"></div>
+            </div>
+
+            <div class="upload-actions">
+              <label class="btn primary" for="avatarInput">Upload photo</label>
+              <input type="file" id="avatarInput" accept="image/*" />
+              <button class="btn danger" id="removeAvatarBtn" type="button">Remove photo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-title">
+            <div>
+              <strong>Account</strong><br />
+              <span>Quick actions</span>
+            </div>
+          </div>
+          <button class="btn" id="clearAllBtn" type="button">Reset theme & avatar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Elements ----------
+    const profileBtn = document.getElementById("profileBtn");
+    const dropdown = document.getElementById("profileDropdown");
+    const wrap = document.getElementById("profileWrap");
+
+    const settingsBtn = document.getElementById("settingsBtn");
+    const settingsModal = document.getElementById("settingsModal");
+    const closeSettings = document.getElementById("closeSettings");
+
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const themeToggle = document.getElementById("themeToggle");
+    const avatarInput = document.getElementById("avatarInput");
+    const removeAvatarBtn = document.getElementById("removeAvatarBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    // Avatars
+    const navAvatarImg = document.getElementById("navAvatarImg");
+    const navAvatarLetter = document.getElementById("navAvatarLetter");
+    const dropAvatarImg = document.getElementById("dropAvatarImg");
+    const dropAvatarLetter = document.getElementById("dropAvatarLetter");
+    const bigAvatarImg = document.getElementById("bigAvatarImg");
+    const bigAvatarLetter = document.getElementById("bigAvatarLetter");
+
+    const navName = document.getElementById("navName");
+    const dropName = document.getElementById("dropName");
+
+    // ---------- User ----------
+    const user = { name: "Derrick", photo: "" };
+
+    // Helpers
+    function setLetter(letter){
+      navAvatarLetter.textContent = letter;
+      dropAvatarLetter.textContent = letter;
+      bigAvatarLetter.textContent = letter;
+    }
+
+    function showImage(imgEl, letterEl, src){
+      if (!src){
+        imgEl.style.display = "none";
+        letterEl.style.display = "block";
+        return;
+      }
+      imgEl.src = src;
+      imgEl.onload = () => { imgEl.style.display = "block"; letterEl.style.display = "none"; };
+      imgEl.onerror = () => { imgEl.style.display = "none"; letterEl.style.display = "block"; };
+    }
+
+    function applyAvatarEverywhere(src){
+      showImage(navAvatarImg, navAvatarLetter, src);
+      showImage(dropAvatarImg, dropAvatarLetter, src);
+      showImage(bigAvatarImg, bigAvatarLetter, src);
+    }
+
+    function closeDropdown(){
+      dropdown.classList.remove("show");
+      profileBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function openSettings(){
+      settingsModal.classList.add("show");
+      closeDropdown();
+    }
+    function closeSettingsModal(){ settingsModal.classList.remove("show"); }
+
+    // Init
+    const firstLetter = user.name.trim().charAt(0).toUpperCase();
+    navName.textContent = user.name;
+    dropName.textContent = user.name;
+    setLetter(firstLetter);
+
+    const savedTheme = localStorage.getItem("chato_theme");
+    if (savedTheme === "light"){ document.body.classList.add("light"); themeToggle.checked = true; }
+
+    const savedAvatar = localStorage.getItem("chato_avatar");
+    applyAvatarEverywhere(savedAvatar || user.photo || "");
+
+    // Dropdown
+    profileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dropdown.classList.toggle("show");
+      profileBtn.setAttribute("aria-expanded", dropdown.classList.contains("show") ? "true" : "false");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target)) closeDropdown();
+    });
+
+    // Settings modal
+    settingsBtn.addEventListener("click", openSettings);
+    closeSettings.addEventListener("click", closeSettingsModal);
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) closeSettingsModal(); });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape"){ closeDropdown(); closeSettingsModal(); }
+    });
+
+    // Theme toggle
+    themeToggle.addEventListener("change", () => {
+      document.body.classList.toggle("light", themeToggle.checked);
+      localStorage.setItem("chato_theme", themeToggle.checked ? "light" : "dark");
+    });
+
+    // Avatar upload
+    avatarInput.addEventListener("change", () => {
+      const file = avatarInput.files && avatarInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        localStorage.setItem("chato_avatar", dataUrl);
+        applyAvatarEverywhere(dataUrl);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removeAvatarBtn.addEventListener("click", () => {
+      localStorage.removeItem("chato_avatar");
+      applyAvatarEverywhere(user.photo || "");
+      avatarInput.value = "";
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      localStorage.removeItem("chato_avatar");
+      localStorage.removeItem("chato_theme");
+      document.body.classList.remove("light");
+      themeToggle.checked = false;
+      applyAvatarEverywhere(user.photo || "");
+      alert("Reset done ✅");
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      closeDropdown();
+      alert("Logged out!");
+    });
+  </script>
+</body>
+</html>

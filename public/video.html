@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chato — Video Chat</title>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+
+    :root{
+      --bg1:#0f172a; --bg2:#2563eb;
+      --nav:rgba(0,0,0,0.25);
+      --card:rgba(255,255,255,0.10);
+      --text:#fff; --muted:rgba(255,255,255,0.85);
+      --border:rgba(255,255,255,0.12);
+      --shadow:rgba(0,0,0,0.35);
+      --panel:rgba(15,23,42,0.95);
+      --accent:#22c55e; --accentHover:#16a34a; --btnText:#0f172a;
+    }
+    body.light{
+      --bg1:#f8fafc; --bg2:#dbeafe;
+      --nav:rgba(255,255,255,0.75);
+      --card:rgba(255,255,255,0.80);
+      --text:#0f172a; --muted:rgba(15,23,42,0.75);
+      --border:rgba(15,23,42,0.12);
+      --shadow:rgba(2,6,23,0.15);
+      --panel:rgba(255,255,255,0.95);
+      --btnText:#0f172a;
+    }
+
+    body{
+      min-height:100vh;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:var(--text);
+    }
+
+    nav{
+      width:100%;
+      padding:15px 40px;
+      display:flex;align-items:center;justify-content:space-between;
+      background:var(--nav);
+      backdrop-filter:blur(10px);
+      position:sticky;top:0;z-index:1000;
+      border-bottom:1px solid var(--border);
+    }
+    .logo{font-size:1.4rem;font-weight:800;letter-spacing:1px}
+    .nav-right{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .nav-link{color:var(--text);text-decoration:none;font-weight:800;opacity:.9;transition:.2s}
+    .nav-link:hover{opacity:1;text-decoration:underline}
+    .pill{
+      padding:9px 14px;border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,0.08);
+      color:var(--text);
+      cursor:pointer;font-weight:900;transition:.2s;
+    }
+    .pill:hover{background:rgba(255,255,255,0.12)}
+
+    .container{max-width:1200px;margin:0 auto;padding:18px;display:grid;gap:14px}
+    .grid{display:grid;grid-template-columns:1.45fr .55fr;gap:14px}
+    @media(max-width:980px){nav{padding:14px 16px}.grid{grid-template-columns:1fr}}
+
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow:0 10px 30px var(--shadow);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+      background:rgba(255,255,255,0.04);
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+    }
+    .panel-head h2{font-size:1.05rem}
+    .panel-body{padding:14px;display:grid;gap:12px;color:var(--muted);font-weight:700;line-height:1.6}
+
+    .videoBox{
+      position:relative;
+      aspect-ratio:16/10;
+      background:#020617;
+    }
+    video{width:100%;height:100%;object-fit:cover}
+    .myPip{
+      position:absolute;right:12px;bottom:12px;
+      width:30%;max-width:240px;aspect-ratio:16/10;
+      border-radius:14px;overflow:hidden;
+      border:1px solid rgba(255,255,255,0.18);
+      box-shadow:0 12px 30px rgba(0,0,0,0.35);
+    }
+
+    .controls{display:flex;flex-wrap:wrap;gap:10px;padding:12px}
+    .btn{
+      border:none;border-radius:12px;
+      padding:10px 14px;font-weight:900;
+      cursor:pointer;transition:.2s;
+      background:rgba(255,255,255,0.08);
+      color:var(--text);
+      border:1px solid var(--border);
+    }
+    .btn:hover{background:rgba(255,255,255,0.12)}
+    .btn.primary{background:var(--accent);color:var(--btnText);border:none}
+    .btn.primary:hover{background:var(--accentHover)}
+    .btn.danger{background:rgba(239,68,68,0.22);border:1px solid rgba(239,68,68,0.35)}
+    .btn.danger:hover{background:rgba(239,68,68,0.30)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    .status{
+      padding:12px 14px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,0.03);
+      color:var(--muted);
+      font-weight:800;
+    }
+
+    .tiny{font-size:.9rem;color:var(--muted)}
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="logo">Chato</div>
+    <div class="nav-right">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="about.html">About</a>
+      <a class="nav-link" href="help.html">Help</a>
+      <a class="nav-link" href="profile.html">Profile</a>
+      <button class="pill" id="toggleThemeBtn" type="button">Toggle Theme</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="grid">
+      <!-- Video -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Random Video Chat</h2>
+          <span class="tiny">1-to-1 WebRTC</span>
+        </div>
+
+        <div class="videoBox">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <div class="myPip">
+            <video id="localVideo" autoplay playsinline muted></video>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn primary" id="startBtn">Start</button>
+          <button class="btn" id="nextBtn" disabled>Next</button>
+          <button class="btn" id="muteBtn" disabled>Mute</button>
+          <button class="btn" id="camBtn" disabled>Camera Off</button>
+          <button class="btn danger" id="endBtn" disabled>End</button>
+        </div>
+      </section>
+
+      <!-- Info -->
+      <aside class="panel">
+        <div class="panel-head"><h2>Status</h2></div>
+        <div class="panel-body">
+          <div class="status" id="status">
+            Click <b>Start</b> to allow camera/mic and get matched.
+          </div>
+
+          <div class="controls" style="padding:0;margin-top:2px">
+            <button class="btn" id="reportBtn" disabled>Report (demo)</button>
+            <button class="btn" id="blockBtn" disabled>Block (local)</button>
+          </div>
+
+          <div class="tiny">
+            Safety: never share passwords, OTP codes, bank info, or your exact address.
+            If it feels wrong, hit <b>Next</b>.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Theme
+    const KEY_THEME = "chato_theme";
+    if (localStorage.getItem(KEY_THEME) === "light") document.body.classList.add("light");
+    document.getElementById("toggleThemeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("light");
+      localStorage.setItem(KEY_THEME, document.body.classList.contains("light") ? "light" : "dark");
+    });
+
+    // WebRTC + Socket.io
+    const socket = io();
+
+    const startBtn = document.getElementById("startBtn");
+    const nextBtn  = document.getElementById("nextBtn");
+    const endBtn   = document.getElementById("endBtn");
+    const muteBtn  = document.getElementById("muteBtn");
+    const camBtn   = document.getElementById("camBtn");
+    const reportBtn= document.getElementById("reportBtn");
+    const blockBtn = document.getElementById("blockBtn");
+
+    const statusEl = document.getElementById("status");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+
+    let localStream = null;
+    let pc = null;
+    let partnerId = null;
+    let initiator = false;
+
+    const iceServers = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    function setStatus(html){ statusEl.innerHTML = html; }
+    function setControls(active){
+      nextBtn.disabled = !active;
+      endBtn.disabled = !active;
+      muteBtn.disabled = !active;
+      camBtn.disabled = !active;
+      reportBtn.disabled = !active;
+      blockBtn.disabled = !active;
+    }
+
+    async function getMedia(){
+      if (localStream) return localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+      localVideo.srcObject = localStream;
+      return localStream;
+    }
+
+    function createPeer(){
+      pc = new RTCPeerConnection(iceServers);
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && partnerId) {
+          socket.emit("signal", { to: partnerId, data: { type:"ice", candidate: e.candidate } });
+        }
+      };
+
+      pc.ontrack = (e) => {
+        remoteVideo.srcObject = e.streams[0];
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (!pc) return;
+        const s = pc.connectionState;
+        if (s === "connected") setStatus("✅ Connected. Be respectful.");
+        if (s === "failed" || s === "disconnected") setStatus("⚠️ Connection lost. Click Next.");
+      };
+    }
+
+    async function cleanupConnection(){
+      partnerId = null;
+      initiator = false;
+      remoteVideo.srcObject = null;
+
+      if (pc) { pc.close(); pc = null; }
+    }
+
+    async function buildConnection(){
+      createPeer();
+      const stream = await getMedia();
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    }
+
+    async function startMatch(){
+      await getMedia();
+      setStatus("🔎 Finding someone...");
+      socket.emit("find");
+    }
+
+    socket.on("status", (msg) => setStatus(msg));
+
+    socket.on("paired", async ({ partnerId: pid, initiator: init }) => {
+      partnerId = pid;
+      initiator = init;
+      setControls(true);
+      setStatus("🤝 Paired! Connecting...");
+
+      await cleanupConnection();
+      await buildConnection();
+
+      if (initiator) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit("signal", { to: partnerId, data: { type:"offer", sdp: pc.localDescription } });
+      }
+    });
+
+    socket.on("signal", async ({ from, data }) => {
+      if (!pc) return;
+
+      if (data.type === "offer") {
+        partnerId = from;
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit("signal", { to: partnerId, data: { type:"answer", sdp: pc.localDescription } });
+      }
+
+      if (data.type === "answer") {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      }
+
+      if (data.type === "ice" && data.candidate) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch(e){}
+      }
+    });
+
+    socket.on("ended", async ({ message }) => {
+      await cleanupConnection();
+      setControls(false);
+      setStatus("ℹ️ " + message + " Click Start to match again.");
+    });
+
+    startBtn.addEventListener("click", async () => {
+      try {
+        await startMatch();
+        setControls(true);
+      } catch (e) {
+        setStatus("❌ Camera/Mic blocked. Allow permissions then refresh.");
+      }
+    });
+
+    nextBtn.addEventListener("click", async () => {
+      socket.emit("leave");
+      await cleanupConnection();
+      setControls(false);
+      await startMatch();
+      setControls(true);
+    });
+
+    endBtn.addEventListener("click", async () => {
+      socket.emit("leave");
+      await cleanupConnection();
+      setControls(false);
+      setStatus("Call ended. Click Start to match again.");
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      const a = localStream.getAudioTracks()[0];
+      a.enabled = !a.enabled;
+      muteBtn.textContent = a.enabled ? "Mute" : "Unmute";
+    });
+
+    camBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      const v = localStream.getVideoTracks()[0];
+      v.enabled = !v.enabled;
+      camBtn.textContent = v.enabled ? "Camera Off" : "Camera On";
+    });
+
+    reportBtn.addEventListener("click", () => {
+      alert("Report submitted (demo). In real app, send partnerId + timestamp to backend.");
+    });
+
+    blockBtn.addEventListener("click", () => {
+      if (!partnerId) return;
+      const blocked = JSON.parse(localStorage.getItem("chato_blocked") || "[]");
+      if (!blocked.includes(partnerId)) blocked.push(partnerId);
+      localStorage.setItem("chato_blocked", JSON.stringify(blocked));
+      alert("Blocked locally. (Real blocking needs backend matching rules.)");
+    });
+  </script>
+</body>
+</html>

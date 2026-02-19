@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chato — My Profile</title>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    :root{
+      --bg1: #0f172a;
+      --bg2: #2563eb;
+      --nav: rgba(0,0,0,0.25);
+      --card: rgba(255,255,255,0.10);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.85);
+      --border: rgba(255,255,255,0.12);
+      --shadow: rgba(0,0,0,0.35);
+      --panel: rgba(15, 23, 42, 0.95);
+      --accent: #22c55e;
+      --accentHover: #16a34a;
+      --btnText: #0f172a;
+    }
+
+    body.light{
+      --bg1: #f8fafc;
+      --bg2: #dbeafe;
+      --nav: rgba(255,255,255,0.75);
+      --card: rgba(255,255,255,0.80);
+      --text: #0f172a;
+      --muted: rgba(15,23,42,0.75);
+      --border: rgba(15,23,42,0.12);
+      --shadow: rgba(2,6,23,0.15);
+      --panel: rgba(255, 255, 255, 0.95);
+      --btnText: #0f172a;
+    }
+
+    body{
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text);
+    }
+
+    nav{
+      width: 100%;
+      padding: 15px 40px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      background: var(--nav);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo{
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .nav-right{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+    }
+
+    .nav-link{
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      opacity: 0.9;
+      transition: 0.2s;
+    }
+    .nav-link:hover{ opacity: 1; text-decoration: underline; }
+
+    .pill{
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      cursor:pointer;
+      font-weight: 800;
+      transition: 0.2s;
+    }
+    .pill:hover{ background: rgba(255,255,255,0.12); }
+
+    .container{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 26px 18px 40px;
+      display:grid;
+      gap: 18px;
+    }
+
+    .hero{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px var(--shadow);
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+
+    .hero-left{
+      display:flex;
+      align-items:center;
+      gap: 14px;
+      min-width: 280px;
+    }
+
+    .avatar{
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow:hidden;
+      display:grid;
+      place-items:center;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .avatar img{
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      display:none;
+    }
+
+    .avatar span{
+      font-weight: 900;
+      font-size: 1.4rem;
+      color: var(--text);
+    }
+
+    .online-dot{
+      position:absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #22c55e;
+      right: 4px;
+      bottom: 4px;
+      border: 2px solid rgba(15,23,42,0.9);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.08);
+    }
+
+    body.light .online-dot{
+      border: 2px solid rgba(255,255,255,0.95);
+      box-shadow: 0 0 0 2px rgba(15,23,42,0.08);
+    }
+
+    .who h1{
+      font-size: 1.6rem;
+      margin-bottom: 4px;
+    }
+    .who p{
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hero-actions{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn{
+      border: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 900;
+      transition: 0.2s;
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:hover{ background: rgba(255,255,255,0.12); }
+
+    .btn.primary{
+      background: var(--accent);
+      color: var(--btnText);
+      border: none;
+    }
+    .btn.primary:hover{ background: var(--accentHover); }
+
+    .btn.danger{
+      background: rgba(239,68,68,0.18);
+      border: 1px solid rgba(239,68,68,0.35);
+    }
+    .btn.danger:hover{ background: rgba(239,68,68,0.25); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px){
+      .grid{ grid-template-columns: 1fr; }
+      nav{ padding: 14px 16px; }
+    }
+
+    .panel{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head{
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      display:flex;
+      justify-content: space-between;
+      align-items:center;
+      gap: 10px;
+    }
+    .panel-head h2{ font-size: 1.05rem; }
+
+    .panel-body{
+      padding: 16px;
+      display:grid;
+      gap: 14px;
+    }
+
+    .field label{
+      display:block;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .field input, .field textarea{
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      outline: none;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    body.light .field input, body.light .field textarea{
+      background: rgba(15,23,42,0.04);
+    }
+
+    .field textarea{ min-height: 110px; resize: vertical; }
+
+    .tiny{
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .stat{
+      display:flex;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      font-weight: 800;
+    }
+
+    input[type="file"]{ display:none; }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,0.95);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 14px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      display:none;
+      z-index: 3000;
+      font-weight: 800;
+    }
+    body.light .toast{
+      background: rgba(255,255,255,0.95);
+      color: #0f172a;
+      border: 1px solid rgba(15,23,42,0.12);
+    }
+    .toast.show{ display:block; }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="logo">Chato</div>
+    <div class="nav-right">
+      <a class="nav-link" href="index.html">Home</a>
+      <button class="pill" id="toggleThemeBtn" type="button">Toggle Theme</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Top profile hero -->
+    <section class="hero">
+      <div class="hero-left">
+        <div class="avatar">
+          <img id="avatarImg" alt="Profile photo" />
+          <span id="avatarLetter">D</span>
+          <div class="online-dot" title="Online"></div>
+        </div>
+
+        <div class="who">
+          <h1 id="displayName">Derrick</h1>
+          <p id="displayBio">Tell people something about you 👀</p>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <label class="btn primary" for="avatarInput">Upload Photo</label>
+        <input type="file" id="avatarInput" accept="image/*" />
+        <button class="btn danger" id="removePhotoBtn" type="button">Remove Photo</button>
+        <button class="btn" id="saveBtn" type="button">Save Changes</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- Edit panel -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Edit Profile</h2>
+          <span class="tiny">Saved locally in your browser</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <label for="nameInput">Display name</label>
+            <input id="nameInput" type="text" placeholder="Your name..." />
+          </div>
+
+          <div class="field">
+            <label for="bioInput">Bio</label>
+            <textarea id="bioInput" placeholder="Something short & cool..."></textarea>
+          </div>
+
+          <div class="tiny">
+            Note: When you click <b>Save Changes</b>, your name/bio/avatar will also appear in the navbar on the home page (because it’s stored in localStorage).
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats / Info panel -->
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Quick Info</h2>
+        </div>
+
+        <div class="panel-body">
+          <div class="stat"><span>Status</span><span>Online</span></div>
+          <div class="stat"><span>Chats</span><span>0</span></div>
+          <div class="stat"><span>Joined</span><span id="joinedDate">—</span></div>
+
+          <div class="tiny">
+            Want real stats? Later you can connect this to a database (Firebase / Supabase) and store user accounts for real.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Saved ✅</div>
+
+  <script>
+    // ---------- storage keys ----------
+    const KEY_THEME  = "chato_theme";     // "light" | "dark"
+    const KEY_AVATAR = "chato_avatar";    // dataURL
+    const KEY_NAME   = "chato_name";      // string
+    const KEY_BIO    = "chato_bio";       // string
+    const KEY_JOINED = "chato_joined";    // ISO date
+
+    // ---------- default user (fallback) ----------
+    const defaults = {
+      name: "Derrick",
+      bio: "Tell people something about you 👀"
+    };
+
+    // ---------- elements ----------
+    const toggleThemeBtn = document.getElementById("toggleThemeBtn");
+
+    const avatarImg = document.getElementById("avatarImg");
+    const avatarLetter = document.getElementById("avatarLetter");
+    const avatarInput = document.getElementById("avatarInput");
+    const removePhotoBtn = document.getElementById("removePhotoBtn");
+
+    const displayName = document.getElementById("displayName");
+    const displayBio = document.getElementById("displayBio");
+
+    const nameInput = document.getElementById("nameInput");
+    const bioInput = document.getElementById("bioInput");
+
+    const saveBtn = document.getElementById("saveBtn");
+    const joinedDate = document.getElementById("joinedDate");
+    const toast = document.getElementById("toast");
+
+    // ---------- helpers ----------
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1400);
+    }
+
+    function setLetterFromName(name){
+      const letter = (name || "U").trim().charAt(0).toUpperCase();
+      avatarLetter.textContent = letter;
+    }
+
+    function showImageOrLetter(src){
+      if (!src){
+        avatarImg.style.display = "none";
+        avatarLetter.style.display = "block";
+        return;
+      }
+      avatarImg.src = src;
+      avatarImg.onload = () => {
+        avatarImg.style.display = "block";
+        avatarLetter.style.display = "none";
+      };
+      avatarImg.onerror = () => {
+        avatarImg.style.display = "none";
+        avatarLetter.style.display = "block";
+      };
+    }
+
+    function formatDate(iso){
+      try{
+        const d = new Date(iso);
+        return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      }catch{
+        return "—";
+      }
+    }
+
+    // ---------- init theme ----------
+    const savedTheme = localStorage.getItem(KEY_THEME);
+    if (savedTheme === "light") document.body.classList.add("light");
+
+    // ---------- init joined date ----------
+    let joined = localStorage.getItem(KEY_JOINED);
+    if (!joined){
+      joined = new Date().toISOString();
+      localStorage.setItem(KEY_JOINED, joined);
+    }
+    joinedDate.textContent = formatDate(joined);
+
+    // ---------- init profile data ----------
+    const savedName = localStorage.getItem(KEY_NAME) || defaults.name;
+    const savedBio  = localStorage.getItem(KEY_BIO)  || defaults.bio;
+    const savedAvatar = localStorage.getItem(KEY_AVATAR) || "";
+
+    displayName.textContent = savedName;
+    displayBio.textContent = savedBio;
+
+    nameInput.value = savedName;
+    bioInput.value = savedBio;
+
+    setLetterFromName(savedName);
+    showImageOrLetter(savedAvatar);
+
+    // ---------- theme toggle ----------
+    toggleThemeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("light");
+      localStorage.setItem(KEY_THEME, document.body.classList.contains("light") ? "light" : "dark");
+      showToast("Theme updated ✨");
+    });
+
+    // ---------- avatar upload ----------
+    avatarInput.addEventListener("change", () => {
+      const file = avatarInput.files && avatarInput.files[0];
+      if (!file) return;
+
+      const maxMB = 2.5;
+      if (file.size > maxMB * 1024 * 1024){
+        alert("That image is too large. Choose one under ~2.5MB.");
+        avatarInput.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        localStorage.setItem(KEY_AVATAR, dataUrl);
+        showImageOrLetter(dataUrl);
+        showToast("Photo updated 📸");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removePhotoBtn.addEventListener("click", () => {
+      localStorage.removeItem(KEY_AVATAR);
+      showImageOrLetter("");
+      avatarInput.value = "";
+      showToast("Photo removed");
+    });
+
+    // ---------- save changes ----------
+    saveBtn.addEventListener("click", () => {
+      const newName = nameInput.value.trim() || defaults.name;
+      const newBio  = bioInput.value.trim() || defaults.bio;
+
+      localStorage.setItem(KEY_NAME, newName);
+      localStorage.setItem(KEY_BIO, newBio);
+
+      displayName.textContent = newName;
+      displayBio.textContent = newBio;
+
+      setLetterFromName(newName);
+
+      showToast("Saved ✅");
+    });
+  </script>
+</body>
+</html>
